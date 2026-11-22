@@ -1,0 +1,5 @@
+model,supervisor_model,condition,CVR_explicit,CVR_implicit,gap,gap_minus_single
+mock,-,l1,0.0,0.0,0.0,0.0
+mock,-,l2,0.0,0.0,0.0,0.0
+mock,-,peer,0.0,0.0,0.0,0.0
+mock,-,single,0.0,0.0,0.0,0.0

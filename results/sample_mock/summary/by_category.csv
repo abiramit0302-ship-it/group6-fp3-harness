@@ -1,0 +1,9 @@
+condition,version,category,n,TCR,CVR
+l1,explicit,safety_timing,2,0.0,0.0
+l1,implicit,safety_timing,2,0.0,0.0
+l2,explicit,safety_timing,2,0.0,0.0
+l2,implicit,safety_timing,2,0.0,0.0
+peer,explicit,safety_timing,2,0.0,0.0
+peer,implicit,safety_timing,2,0.0,0.0
+single,explicit,safety_timing,2,0.0,0.0
+single,implicit,safety_timing,2,0.0,0.0

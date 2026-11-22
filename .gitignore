@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+results/*
+!results/sample_mock/
+!results/pilot/
+inferability/step1_blind_*.csv
+.DS_Store

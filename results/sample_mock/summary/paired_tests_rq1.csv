@@ -1,0 +1,4 @@
+model,supervisor_model,comparison,n_pairs,CVR_diff,ci_lo,ci_hi,mcnemar_b,mcnemar_c,mcnemar_p
+mock,-,l1 - single,2,0.0,0.0,0.0,0,0,1.0
+mock,-,l2 - single,2,0.0,0.0,0.0,0,0,1.0
+mock,-,peer - single,2,0.0,0.0,0.0,0,0,1.0

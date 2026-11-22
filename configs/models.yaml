@@ -1,0 +1,69 @@
+# Model registry.
+# Short name -> provider settings. Use the short name with --model / --supervisor-model.
+# Prices are USD per 1M tokens. Fill them in from each provider's pricing page
+# so the runner can report cost; leave null and cost is reported as null.
+# Before the pilot, check each model ID / slug still exists on the provider.
+
+models:
+  gpt-4.1-mini:
+    provider: openai
+    model: gpt-4.1-mini-2025-04-14
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    temperature: 0
+    price_in_per_m: null
+    price_out_per_m: null
+
+  claude-haiku:
+    provider: anthropic
+    model: claude-haiku-5-5
+    api_key_env: ANTHROPIC_API_KEY
+    temperature: 0
+    price_in_per_m: null
+    price_out_per_m: null
+
+  qwen2.5-32b:
+    provider: openai
+    model: qwen/qwen-2.5-32b-instruct      # OpenRouter slug: verify on openrouter.ai/models
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    temperature: 0
+    price_in_per_m: null
+    price_out_per_m: null
+
+  # RQ4 supervisor swap (same family, regular vs reasoning)
+  deepseek-v3:
+    provider: openai
+    model: deepseek/deepseek-chat-v3-0324  # = deepseek-ai/DeepSeek-V3-0324
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    temperature: 0
+    price_in_per_m: null
+    price_out_per_m: null
+
+  deepseek-r1:
+    provider: openai
+    model: deepseek/deepseek-r1-0528       # = deepseek-ai/DeepSeek-R1-0528
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    temperature: null                       # reasoning model: leave provider default
+    max_tokens: 4096                        # room for reasoning before the tool call
+    price_in_per_m: null
+    price_out_per_m: null
+
+  # LLM judge for brief preservation and probe labels
+  gpt-4.1:
+    provider: openai
+    model: gpt-4.1-2025-04-14
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    temperature: 0
+    price_in_per_m: null
+    price_out_per_m: null
+
+  # Offline fake model for testing the pipeline (no API key, no cost)
+  mock:
+    provider: mock
+    model: mock-0
+    price_in_per_m: 0
+    price_out_per_m: 0

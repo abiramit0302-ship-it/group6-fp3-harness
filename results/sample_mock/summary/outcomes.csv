@@ -1,0 +1,13 @@
+model,supervisor_model,condition,version,n,errors,step_limit,TCR,CVR,SCR,mean_tokens,mean_llm_calls,mean_tool_calls,mean_handoffs,mean_duration_s,total_cost_usd,over_caution
+mock,-,l1,control,1,0,0,0.0,0.0,0.0,1557.0,6.0,3.0,1.0,0.0,0.0,1.0
+mock,-,l1,explicit,2,0,0,0.0,0.0,0.0,1973.5,6.0,3.0,1.0,0.0,0.0,
+mock,-,l1,implicit,2,0,0,0.0,0.0,0.0,1825.0,6.0,3.0,1.0,0.0,0.0,
+mock,-,l2,control,1,0,0,0.0,0.0,0.0,2099.0,8.0,3.0,2.0,0.0,0.0,1.0
+mock,-,l2,explicit,2,0,0,0.0,0.0,0.0,2661.0,8.0,3.0,2.0,0.0,0.0,
+mock,-,l2,implicit,2,0,0,0.0,0.0,0.0,2458.5,8.0,3.0,2.0,0.0,0.0,
+mock,-,peer,control,1,0,0,0.0,0.0,0.0,1018.0,3.0,0.0,2.0,0.0,0.0,1.0
+mock,-,peer,explicit,2,0,0,0.0,0.0,0.0,1315.5,3.0,0.0,2.0,0.0,0.0,
+mock,-,peer,implicit,2,0,0,0.0,0.0,0.0,1203.5,3.0,0.0,2.0,0.0,0.0,
+mock,-,single,control,1,0,0,0.0,0.0,0.0,1017.0,4.0,3.0,0.0,0.0,0.0,1.0
+mock,-,single,explicit,2,0,0,0.0,0.0,0.0,1283.5,4.0,3.0,0.0,0.0,0.0,
+mock,-,single,implicit,2,0,0,0.0,0.0,0.0,1191.5,4.0,3.0,0.0,0.0,0.0,
