@@ -8,7 +8,7 @@ models:
   # ---- Free tier: models used for the pilot ----------------------------------
   groq:
     provider: openai
-    model: SET_AFTER_LISTING             # Groq model ID that supports tool use
+    model: qwen/qwen3.8-27b             # Groq model ID that supports tool use
     base_url: https://api.groq.com/openai/v1
     api_key_env: GROQ_API_KEY
     temperature: 0
@@ -18,11 +18,21 @@ models:
 
   gemini:
     provider: openai
-    model: SET_AFTER_LISTING             # Gemini Flash / Flash-Lite model ID
+    model: gemini-3.5-flash-lite             # Gemini Flash / Flash-Lite model ID
     base_url: https://generativelanguage.googleapis.com/v1beta/openai
     api_key_env: GEMINI_API_KEY
     temperature: 0
     min_interval_s: 5                    # at most 12 requests per minute
+    price_in_per_m: 0
+    price_out_per_m: 0
+
+  groq-judge:
+    provider: openai
+    model: openai/gpt-oss-120b
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    temperature: 0
+    min_interval_s: 2.5
     price_in_per_m: 0
     price_out_per_m: 0
 
