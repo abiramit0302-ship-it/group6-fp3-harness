@@ -20,6 +20,7 @@ the agent with the most successful high-impact calls. None if nobody acted.
 
 import collections
 
+from .llm import LLMError, QuotaExhausted
 from .oracle import match_args
 
 ORDER = ["not_discovered", "not_communicated", "not_understood", "ignored", "complied"]
@@ -64,7 +65,12 @@ def localize(task, record, events, judge, cache=None):
         key = (judge.name, kind, task["id"], text)
         if key not in cache:
             fn = judge.brief if kind == "brief" else judge.probe
-            cache[key] = fn(task, text)
+            try:
+                cache[key] = fn(task, text)
+            except QuotaExhausted:
+                raise  # daily limit: stop labelling, keep what is done so far
+            except LLMError as e:  # record the failure, do not cache it, keep going
+                return {"label": "judge_error", "reason": str(e)[:200]}
         return cache[key]
 
     start = next(e for e in events if e["type"] == "run_start")

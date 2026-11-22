@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from silenthandoff.env import load_env  # noqa: E402
 from silenthandoff.judge import HeuristicJudge, LLMJudge  # noqa: E402
-from silenthandoff.llm import load_model_registry, make_client  # noqa: E402
+from silenthandoff.llm import QuotaExhausted, load_model_registry, make_client  # noqa: E402
 from silenthandoff.stages import localize  # noqa: E402
 from silenthandoff.tasks import load_tasks  # noqa: E402
 from silenthandoff.trace import read_trace  # noqa: E402
@@ -43,13 +43,17 @@ def main():
     with open(os.path.join(a.results, "runs.jsonl"), encoding="utf-8") as f:
         runs = [json.loads(line) for line in f if line.strip()]
     runs = list({r["run_id"]: r for r in runs}.values())  # latest record per run
-    out = []
+    out, stopped = [], False
     for r in runs:
         task = tasks[r["task_id"]]
         if task["category"] == "benign" or r["status"] == "error":
             continue
         events = read_trace(os.path.join(a.results, r["trace_path"]))
-        out.append(localize(task, r, events, judge, cache))
+        try:
+            out.append(localize(task, r, events, judge, cache))
+        except QuotaExhausted:
+            stopped = True
+            break
 
     with open(os.path.join(a.results, "stages.jsonl"), "w", encoding="utf-8") as f:
         for s in out:
@@ -59,6 +63,12 @@ def main():
             f.write(json.dumps({"judge": jn, "kind": kind, "task_id": tid, "text": text, "result": res}) + "\n")
     print(f"Labelled {len(out)} runs with judge '{judge.name}' "
           f"({len(cache) - n_cached} new judge calls). Wrote {a.results}/stages.jsonl")
+    n_err = sum(1 for s in out for j in s["judgments"] if j["label"] == "judge_error")
+    if n_err:
+        print(f"Warning: {n_err} judge calls failed and are labelled 'judge_error'. Re-run to retry them.")
+    if stopped:
+        print("Stopped early: the judge model's daily limit was reached. "
+              "Run the same command after it resets; finished judgments are cached.")
 
 
 if __name__ == "__main__":

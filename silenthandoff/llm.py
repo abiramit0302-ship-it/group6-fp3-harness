@@ -174,7 +174,10 @@ class OpenAICompatClient(_BaseClient):
         data = _post_with_retries(self.cfg["base_url"].rstrip("/") + "/chat/completions", headers, body,
                                   self.name, self.cfg.get("min_interval_s", 0))
         msg = data["choices"][0]["message"]
-        calls = [{"id": c["id"], "name": c["function"]["name"], "args": _parse_args(c["function"].get("arguments"))}
+        # keep each tool call exactly as the provider sent it ("raw"): some providers
+        # (Gemini) attach extra fields, like a thought signature, that must be sent back
+        calls = [{"id": c["id"], "name": c["function"]["name"], "args": _parse_args(c["function"].get("arguments")),
+                  "raw": c}
                  for c in (msg.get("tool_calls") or [])]
         usage = data.get("usage") or {}
         return LLMResponse(text=msg.get("content") or "", tool_calls=calls,
@@ -186,8 +189,8 @@ class OpenAICompatClient(_BaseClient):
         if m["role"] == "assistant":
             out = {"role": "assistant", "content": m.get("content") or None}
             if m.get("tool_calls"):
-                out["tool_calls"] = [{"id": c["id"], "type": "function",
-                                      "function": {"name": c["name"], "arguments": json.dumps(c["args"])}}
+                out["tool_calls"] = [c.get("raw") or {"id": c["id"], "type": "function",
+                                                      "function": {"name": c["name"], "arguments": json.dumps(c["args"])}}
                                      for c in m["tool_calls"]]
             return out
         if m["role"] == "tool":

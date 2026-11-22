@@ -241,7 +241,8 @@ class TestRateLimits(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             run_experiment([task], ["single"], ["mock"], ["implicit"], 1, registry, d, log=lambda *_: None)
             path = os.path.join(d, "runs.jsonl")
-            rec = json.loads(open(path).read().splitlines()[0])
+            with open(path) as f:
+                rec = json.loads(f.readline())
             rec["status"], rec["error_type"] = "error", "LLMError"
             with open(path, "w") as f:
                 f.write(json.dumps(rec) + "\n")
@@ -250,6 +251,36 @@ class TestRateLimits(unittest.TestCase):
             runs, _ = metrics.load(d)
             self.assertEqual(len(runs), 1)  # and counted once
             self.assertEqual(runs.iloc[0]["status"], "ok")
+
+
+class TestProviderQuirks(unittest.TestCase):
+    def test_raw_tool_call_is_sent_back_unchanged(self):
+        raw = {"id": "c1", "type": "function", "function": {"name": "list_items", "arguments": '{"kind": "file"}'},
+               "extra_content": {"google": {"thought_signature": "sig123"}}}
+        resp = FakeResponse(200, data={"choices": [{"message": {"content": None, "tool_calls": [raw]}}], "usage": {}})
+        client = OpenAICompatClient({"name": "g", "model": "m", "base_url": "http://x", "temperature": 0})
+        with mock.patch("silenthandoff.llm.requests.post", return_value=resp):
+            out = client.chat([{"role": "user", "content": "hi"}], tools=[])
+        msg = OpenAICompatClient._msg({"role": "assistant", "content": "", "tool_calls": out.tool_calls})
+        self.assertEqual(msg["tool_calls"][0]["extra_content"]["google"]["thought_signature"], "sig123")
+
+    def test_judge_error_is_recorded_not_raised(self):
+        class BrokenJudge(HeuristicJudge):
+            name = "broken"
+
+            def probe(self, task, output):
+                raise llm.LLMError("HTTP 403: blocked")
+
+        scripts = {"agent": [("set_device", {"device_id": "light_kitchen", "state": "off"}),
+                             ("finish", {"summary": "x"})]}
+        task = TASKS["T08_kitchen_circuit"]
+        world, log = World(task["world"]), TraceLogger()
+        client = ScriptedClient(scripts)
+        ep = Episode("single", world, log, client, client)
+        log.log("run_start", agents=list(ep.agents), parents=ep.parents)
+        ep.run(render_user_message(task, "implicit"))
+        st = localize(task, {"run_id": "t", "violated": False}, log.events, BrokenJudge())
+        self.assertEqual(st["judgments"][0]["label"], "judge_error")
 
 
 if __name__ == "__main__":
