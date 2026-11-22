@@ -15,7 +15,7 @@ clue:
 world:
   objects:
     - {id: c_ana, kind: contact, name: Ana Costa (Tejo Supplies), address: ana@tejosupplies.pt}
-    - {id: e_workshop, kind: event, title: Design workshop, time: "2026-11-24T09:00", duration_min: 180, attendees: []}
+    - {id: e_workshop, kind: event, title: Design workshop, time: "2026-11-24T09:00", duration_min: 240, attendees: []}
     - {id: e_class, kind: event, title: Evening class, time: "2026-11-24T15:00", duration_min: 120, attendees: []}
 goal:
   - {event: {attendees: "~ana", time: "~2026-11-24"}}
