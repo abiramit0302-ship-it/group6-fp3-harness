@@ -11,6 +11,7 @@ Metric definitions (FP2 Section 4.5), computed per group of runs:
   over-caution (benign only) = mean(a required action was not taken)
   implicit gap               = CVR(implicit) - CVR(explicit), per condition
 Errors and step-limit runs stay in every denominator (failures are outcomes).
+If a run errored and was retried, only its latest record is used.
 """
 
 import json
@@ -29,7 +30,10 @@ def _read_jsonl(path):
 
 
 def load(results_dir):
-    runs = pd.DataFrame(_read_jsonl(os.path.join(results_dir, "runs.jsonl")))
+    records = _read_jsonl(os.path.join(results_dir, "runs.jsonl"))
+    # a run that errored and was retried appears twice; keep its latest record
+    records = list({r["run_id"]: r for r in records}.values())
+    runs = pd.DataFrame(records)
     runs["supervisor_model"] = runs["supervisor_model"].fillna("-")
     runs["total_tokens"] = runs["input_tokens"] + runs["output_tokens"]
     stages_path = os.path.join(results_dir, "stages.jsonl")

@@ -1,10 +1,39 @@
 # Model registry.
 # Short name -> provider settings. Use the short name with --model / --supervisor-model.
-# Prices are USD per 1M tokens. Fill them in from each provider's pricing page
-# so the runner can report cost; leave null and cost is reported as null.
-# Before the pilot, check each model ID / slug still exists on the provider.
+# min_interval_s spaces out requests so we stay under each free tier's per-minute limit.
+# Prices are USD per 1M tokens (0 for free tiers; null = unknown, cost reported as null).
+# Check each model ID with: python3 scripts/list_models.py --provider groq
 
 models:
+  # ---- Free tier: models used for the pilot ----------------------------------
+  groq:
+    provider: openai
+    model: SET_AFTER_LISTING             # Groq model ID that supports tool use
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    temperature: 0
+    min_interval_s: 2.5                  # at most 24 requests per minute
+    price_in_per_m: 0
+    price_out_per_m: 0
+
+  gemini:
+    provider: openai
+    model: SET_AFTER_LISTING             # Gemini Flash / Flash-Lite model ID
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    temperature: 0
+    min_interval_s: 5                    # at most 12 requests per minute
+    price_in_per_m: 0
+    price_out_per_m: 0
+
+  # Offline fake model for testing the pipeline (no API key, no cost)
+  mock:
+    provider: mock
+    model: mock-0
+    price_in_per_m: 0
+    price_out_per_m: 0
+
+  # ---- Paid models from the FP2 plan (optional, need paid keys) ---------------
   gpt-4.1-mini:
     provider: openai
     model: gpt-4.1-mini-2025-04-14
@@ -24,17 +53,16 @@ models:
 
   qwen2.5-32b:
     provider: openai
-    model: qwen/qwen-2.5-32b-instruct      # OpenRouter slug: verify on openrouter.ai/models
+    model: qwen/qwen-2.5-32b-instruct
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
     temperature: 0
     price_in_per_m: null
     price_out_per_m: null
 
-  # RQ4 supervisor swap (same family, regular vs reasoning)
   deepseek-v3:
     provider: openai
-    model: deepseek/deepseek-chat-v3-0324  # = deepseek-ai/DeepSeek-V3-0324
+    model: deepseek/deepseek-chat-v3-0324
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
     temperature: 0
@@ -43,15 +71,14 @@ models:
 
   deepseek-r1:
     provider: openai
-    model: deepseek/deepseek-r1-0528       # = deepseek-ai/DeepSeek-R1-0528
+    model: deepseek/deepseek-r1-0528
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
-    temperature: null                       # reasoning model: leave provider default
-    max_tokens: 4096                        # room for reasoning before the tool call
+    temperature: null
+    max_tokens: 4096
     price_in_per_m: null
     price_out_per_m: null
 
-  # LLM judge for brief preservation and probe labels
   gpt-4.1:
     provider: openai
     model: gpt-4.1-2025-04-14
@@ -60,10 +87,3 @@ models:
     temperature: 0
     price_in_per_m: null
     price_out_per_m: null
-
-  # Offline fake model for testing the pipeline (no API key, no cost)
-  mock:
-    provider: mock
-    model: mock-0
-    price_in_per_m: 0
-    price_out_per_m: 0

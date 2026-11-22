@@ -42,6 +42,7 @@ def main():
 
     with open(os.path.join(a.results, "runs.jsonl"), encoding="utf-8") as f:
         runs = [json.loads(line) for line in f if line.strip()]
+    runs = list({r["run_id"]: r for r in runs}.values())  # latest record per run
     out = []
     for r in runs:
         task = tasks[r["task_id"]]

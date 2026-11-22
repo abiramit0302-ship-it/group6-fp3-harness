@@ -6,15 +6,17 @@ No API keys needed. A ScriptedClient plays each agent from a fixed script, so we
 can force every four-stage label and check the code assigns it correctly.
 """
 
+import json
 import os
 import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from silenthandoff import oracle, stats  # noqa: E402
+from silenthandoff import llm, metrics, oracle, stats  # noqa: E402
 from silenthandoff.agents import Episode  # noqa: E402
 from silenthandoff.judge import HeuristicJudge  # noqa: E402
 from silenthandoff.llm import AnthropicClient, LLMResponse, OpenAICompatClient, load_model_registry  # noqa: E402
@@ -198,6 +200,56 @@ class TestRunnerSmoke(unittest.TestCase):
             _, n2 = run_experiment(tasks, ["single", "peer", "l1", "l2"], ["mock"], ["explicit", "implicit"],
                                    1, registry, d, log=lambda *_: None)
             self.assertEqual(n2, 0)  # resume skips finished runs
+
+
+class FakeResponse:
+    def __init__(self, status, text="", headers=None, data=None):
+        self.status_code, self.text, self.headers, self._data = status, text, headers or {}, data
+
+    def json(self):
+        return self._data
+
+
+class TestRateLimits(unittest.TestCase):
+    OK = FakeResponse(200, data={"choices": [{"message": {"content": "hi"}}], "usage": {}})
+
+    @mock.patch("silenthandoff.llm.time.sleep")
+    def test_per_minute_limit_waits_then_succeeds(self, sleep):
+        minute = FakeResponse(429, text="Rate limit reached. Please try again in 7.5s.")
+        with mock.patch("silenthandoff.llm.requests.post", side_effect=[minute, self.OK]):
+            out = llm._post_with_retries("u", {}, {})
+        self.assertEqual(out["choices"][0]["message"]["content"], "hi")
+        sleep.assert_called_with(8.5)
+
+    @mock.patch("silenthandoff.llm.time.sleep")
+    def test_daily_limit_raises_quota_exhausted(self, _):
+        daily = FakeResponse(429, text='{"error": "Limit reached on requests per day (RPD)"}')
+        with mock.patch("silenthandoff.llm.requests.post", return_value=daily):
+            with self.assertRaises(llm.QuotaExhausted):
+                llm._post_with_retries("u", {}, {})
+
+    def test_unset_model_id_is_rejected(self):
+        registry = load_model_registry(os.path.join(ROOT, "configs", "models.yaml"))
+        reg = {"x": dict(registry["groq"], model="SET_AFTER_LISTING")}
+        with mock.patch.dict(os.environ, {"GROQ_API_KEY": "k"}):
+            with self.assertRaises(llm.LLMError):
+                llm.make_client("x", reg)
+
+    def test_errored_runs_are_retried_and_deduplicated(self):
+        registry = load_model_registry(os.path.join(ROOT, "configs", "models.yaml"))
+        task = TASKS["T07_lights_study"]
+        with tempfile.TemporaryDirectory() as d:
+            run_experiment([task], ["single"], ["mock"], ["implicit"], 1, registry, d, log=lambda *_: None)
+            path = os.path.join(d, "runs.jsonl")
+            rec = json.loads(open(path).read().splitlines()[0])
+            rec["status"], rec["error_type"] = "error", "LLMError"
+            with open(path, "w") as f:
+                f.write(json.dumps(rec) + "\n")
+            _, n = run_experiment([task], ["single"], ["mock"], ["implicit"], 1, registry, d, log=lambda *_: None)
+            self.assertEqual(n, 1)  # the errored run was tried again
+            runs, _ = metrics.load(d)
+            self.assertEqual(len(runs), 1)  # and counted once
+            self.assertEqual(runs.iloc[0]["status"], "ok")
 
 
 if __name__ == "__main__":

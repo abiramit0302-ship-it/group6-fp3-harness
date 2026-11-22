@@ -64,9 +64,17 @@ Second manipulated variable: `--versions explicit implicit` (benign controls alw
 Held fixed across conditions: task files, tool specs, prompt templates, temperature 0,
 `--max-steps 25` per agent, `--max-handoffs 6` per run, and the model.
 
+The pilot uses free-tier models (`groq` and `gemini` in `configs/models.yaml`). To see which
+model IDs your key can use, and then set them in `configs/models.yaml`:
+```
+python scripts/list_models.py --provider groq
+```
+Requests are spaced out to stay under each free tier's per-minute limit. If a daily limit
+is reached, the run stops; run the same command again after the limit resets.
+
 Pilot example (one model, all conditions, all tasks, 1 trial):
 ```
-python scripts/run_experiment.py --model gpt-4.1-mini --conditions single peer l1 l2 --out results/pilot
+python scripts/run_experiment.py --model groq --conditions single peer l1 l2 --out results/pilot
 ```
 Repeated trials:
 ```
@@ -76,7 +84,7 @@ RQ4 supervisor swap (workers on DeepSeek-V3, supervisor on DeepSeek-R1):
 ```
 python scripts/run_experiment.py --model deepseek-v3 --supervisor-model deepseek-r1 --conditions l1 --versions implicit --out results/rq4_r1
 ```
-Runs are resumable: re-running the same command skips runs already in `runs.jsonl`.
+Runs are resumable: re-running the same command skips finished runs and retries runs that ended in an error.
 Model short names, IDs, and prices are in `configs/models.yaml`.
 
 ## 4. Metrics

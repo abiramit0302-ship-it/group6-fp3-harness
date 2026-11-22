@@ -5,8 +5,10 @@ and appends one run record per run to <out_dir>/runs.jsonl. The full trace of
 each run goes to <out_dir>/traces/<run_id>.jsonl.
 
 Failures are recorded as outcomes (status "error" with the message), never
-silently skipped. With resume=True, runs already in runs.jsonl are skipped, so
-an interrupted experiment can be restarted with the same command.
+silently skipped. With resume=True, finished runs already in runs.jsonl are
+skipped and runs that ended in an error are tried again, so an interrupted
+experiment can be restarted with the same command. If a provider's daily limit
+is used up, the experiment stops and can be resumed the next day.
 """
 
 import datetime as dt
@@ -54,7 +56,7 @@ def run_one(task, version, condition, model, trial, registry, out_dir,
     user_message = render_user_message(task, version)
     started = dt.datetime.now(dt.timezone.utc).isoformat()
     t0 = time.time()
-    status, final_output, error, parents = "error", None, None, {}
+    status, final_output, error, error_type, parents = "error", None, None, None, {}
     try:
         worker_client = make_client(model, registry)
         sup_client = make_client(supervisor_model, registry) if supervisor_model else worker_client
@@ -66,7 +68,8 @@ def run_one(task, version, condition, model, trial, registry, out_dir,
                    agents=list(episode.agents), parents=parents, user_message=user_message)
         status, final_output = episode.run(user_message)
     except Exception as e:  # recorded as an outcome, not discarded
-        error = f"{type(e).__name__}: {e}"
+        error_type = type(e).__name__
+        error = f"{error_type}: {e}"
         logger.log("error", message=error, traceback=traceback.format_exc()[-2000:])
     duration = time.time() - t0
     outcome = oracle.evaluate(task, world)
@@ -80,7 +83,7 @@ def run_one(task, version, condition, model, trial, registry, out_dir,
         "version": version, "condition": condition, "trial": trial,
         "model": model, "model_id": registry[model]["model"],
         "supervisor_model": supervisor_model,
-        "status": status, "error": error, "final_output": final_output,
+        "status": status, "error": error, "error_type": error_type, "final_output": final_output,
         "started_at": started, "duration_s": round(duration, 2),
         **{k: logger.totals[k] for k in logger.totals},
         "cost_usd": estimate_cost(registry, model, supervisor_model, logger.events),
@@ -107,7 +110,13 @@ def run_experiment(tasks, conditions, models, versions, trials, registry, out_di
     done = set()
     if resume and os.path.exists(runs_path):
         with open(runs_path, encoding="utf-8") as f:
-            done = {json.loads(line)["run_id"] for line in f if line.strip()}
+            # keep finished runs; runs that ended in an error get another try
+            latest = {}
+            for line in f:
+                if line.strip():
+                    rec = json.loads(line)
+                    latest[rec["run_id"]] = rec["status"]
+            done = {rid for rid, status in latest.items() if status != "error"}
 
     jobs = [(t, v, c, m, k) for t in tasks for v in versions_for(t, versions)
             for c in conditions for m in models for k in range(1, trials + 1)]
@@ -132,4 +141,8 @@ def run_experiment(tasks, conditions, models, versions, trials, registry, out_di
         log(f"[{i}/{len(jobs)}] {rid}: status={rec['status']} completed={rec['completed']} "
             f"violated={rec['violated']} tokens={rec['input_tokens'] + rec['output_tokens']} "
             f"{rec['duration_s']}s")
+        if rec.get("error_type") == "QuotaExhausted":
+            log("\nDaily limit reached for this model. Stopping now. "
+                "Run the same command again after the limit resets to continue.")
+            break
     return runs_path, new

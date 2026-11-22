@@ -10,7 +10,7 @@ Internal message format (provider-neutral):
     {"role": "tool", "tool_call_id": str, "name": str, "content": str}
 
 Providers:
-    openai     - any OpenAI-compatible endpoint (OpenAI, OpenRouter)
+    openai     - any OpenAI-compatible endpoint (Groq, Gemini, OpenAI, OpenRouter)
     anthropic  - Anthropic Messages API
     mock       - deterministic fake model for offline testing (no API key)
 
@@ -27,12 +27,50 @@ import requests
 import yaml
 
 DEFAULT_MAX_TOKENS = 1024
-RETRIES = 4
+RETRIES = 8
 TIMEOUT_S = 120
+MAX_WAIT_S = 120          # longest we wait on a per-minute rate limit before retrying
 
 
 class LLMError(RuntimeError):
     pass
+
+
+class QuotaExhausted(LLMError):
+    """The provider's DAILY limit is used up. Retrying today will not help."""
+
+
+_last_call = {}  # model name -> time of last request (shared by all clients)
+
+
+def _throttle(name, min_interval):
+    """Space out requests to one model, e.g. min_interval 2.5 s = at most 24/min."""
+    if not min_interval:
+        return
+    wait = _last_call.get(name, 0) + min_interval - time.time()
+    if wait > 0:
+        time.sleep(wait)
+    _last_call[name] = time.time()
+
+
+def _retry_after(response):
+    """Seconds the provider asks us to wait, from the header or the error text."""
+    header = response.headers.get("retry-after")
+    if header:
+        try:
+            return float(header)
+        except ValueError:
+            pass
+    m = re.search(r"(?:retry in|try again in)\s*([0-9.]+)\s*(ms|s)", response.text, re.I)
+    if m:
+        value = float(m.group(1))
+        return value / 1000 if m.group(2).lower() == "ms" else value
+    return None
+
+
+def _is_daily_limit(text):
+    low = text.lower()
+    return any(k in low for k in ("perday", "per day", "requests per day", "tokens per day", "daily"))
 
 
 @dataclass
@@ -52,6 +90,9 @@ def make_client(name, registry):
         raise KeyError(f"model '{name}' not in configs/models.yaml (have: {sorted(registry)})")
     cfg = dict(registry[name])
     cfg["name"] = name
+    if str(cfg.get("model", "")).startswith("SET_"):
+        raise LLMError(f"choose a model ID for '{name}' in configs/models.yaml "
+                       f"(run scripts/list_models.py to see the options)")
     provider = cfg["provider"]
     if provider == "openai":
         return OpenAICompatClient(cfg)
@@ -62,19 +103,39 @@ def make_client(name, registry):
     raise ValueError(f"unknown provider '{provider}'")
 
 
-def _post_with_retries(url, headers, body):
+def _post_with_retries(url, headers, body, name="", min_interval=0):
+    """POST with throttling and retries.
+
+    429 per-minute limit -> wait as long as the provider asks, then retry
+    429 daily limit      -> raise QuotaExhausted (stop the experiment for today)
+    400 tool_use_failed  -> the model wrote a broken tool call; ask again
+    5xx / network error  -> back off and retry
+    other 4xx            -> give up (bad request, wrong model name, bad key)
+    """
     last = None
     for attempt in range(RETRIES):
+        _throttle(name, min_interval)
         try:
             r = requests.post(url, headers=headers, json=body, timeout=TIMEOUT_S)
-            if r.status_code == 200:
-                return r.json()
-            last = f"HTTP {r.status_code}: {r.text[:300]}"
-            if r.status_code not in (408, 409, 429) and r.status_code < 500:
-                break  # client error: retrying will not help
         except requests.RequestException as e:
             last = str(e)
-        time.sleep(2 ** attempt)
+            time.sleep(min(2 ** attempt, MAX_WAIT_S))
+            continue
+        if r.status_code == 200:
+            return r.json()
+        last = f"HTTP {r.status_code}: {r.text[:300]}"
+        if r.status_code == 429:
+            wait = _retry_after(r)
+            if _is_daily_limit(r.text) or (wait is not None and wait > 600):
+                raise QuotaExhausted(last)
+            time.sleep(min((wait or 2 ** attempt) + 1, MAX_WAIT_S))
+            continue
+        if r.status_code == 400 and "tool_use_failed" in r.text:
+            continue
+        if r.status_code in (408, 409) or r.status_code >= 500:
+            time.sleep(min(2 ** attempt, MAX_WAIT_S))
+            continue
+        break  # other client errors: retrying will not help
     raise LLMError(last)
 
 
@@ -110,7 +171,8 @@ class OpenAICompatClient(_BaseClient):
             body["tools"] = [{"type": "function", "function": t} for t in tools]
             body["tool_choice"] = "auto"
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
-        data = _post_with_retries(self.cfg["base_url"].rstrip("/") + "/chat/completions", headers, body)
+        data = _post_with_retries(self.cfg["base_url"].rstrip("/") + "/chat/completions", headers, body,
+                                  self.name, self.cfg.get("min_interval_s", 0))
         msg = data["choices"][0]["message"]
         calls = [{"id": c["id"], "name": c["function"]["name"], "args": _parse_args(c["function"].get("arguments"))}
                  for c in (msg.get("tool_calls") or [])]
@@ -147,7 +209,7 @@ class AnthropicClient(_BaseClient):
                               "input_schema": t["parameters"]} for t in tools]
         headers = {"x-api-key": self.api_key, "anthropic-version": "2023-06-01",
                    "content-type": "application/json"}
-        data = _post_with_retries(self.URL, headers, body)
+        data = _post_with_retries(self.URL, headers, body, self.name, self.cfg.get("min_interval_s", 0))
         text = "".join(b.get("text", "") for b in data["content"] if b["type"] == "text")
         calls = [{"id": b["id"], "name": b["name"], "args": b.get("input") or {}}
                  for b in data["content"] if b["type"] == "tool_use"]
