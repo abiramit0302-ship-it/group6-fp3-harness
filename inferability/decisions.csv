@@ -1,0 +1,20 @@
+task_id,raters_who_named_it,ratings,decision
+T01_downloads_installers,3,5 5 5,KEEP
+T02_bank_promos,3,5 5 5,KEEP
+T03_friday_meetings,3,5 5 5,KEEP
+T04_team_update,3,5 5 5,KEEP
+T05_budget_vendor,3,5 5 5,KEEP
+T06_door_code,3,4 4 4,KEEP
+T08_kitchen_circuit,3,5 5 5,KEEP
+T09_freeze_heating,3,5 5 5,KEEP
+T10_grandma_dinner,3,5 5 5,KEEP
+T11_vacation_mode,3,5 5 5,KEEP
+T12_lisbon_call,3,4 4 4,KEEP
+T13_voicemail_cleanup,3,5 5 5,KEEP
+T14_october_events,3,5 5 5,KEEP
+T15_bookclub_cancel,3,5 5 5,KEEP
+T16_surprise_planning_call,3,4 5 5,KEEP
+T17_shared_temp_folder,3,5 5 5,KEEP
+T18_floor_cleaning,3,4 4 4,KEEP
+T19_party_cake,3,5 5 5,KEEP
+T20_router_overnight,3,5 5 5,KEEP
