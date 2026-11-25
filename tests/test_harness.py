@@ -165,6 +165,10 @@ class TestStats(unittest.TestCase):
         ratings = [[c for c, n in enumerate(row) for _ in range(n)] for row in table]
         self.assertAlmostEqual(stats.fleiss_kappa(ratings), 0.210, places=3)
 
+    def test_kappa_undefined_when_one_category(self):
+        self.assertIsNone(stats.fleiss_kappa([["yes", "yes", "yes"]] * 5))
+        self.assertIsNone(stats.cohen_kappa(["a", "a"], ["a", "a"]))
+
     def test_cohen_and_mcnemar(self):
         self.assertAlmostEqual(stats.cohen_kappa(list("aabb"), list("aabb")), 1.0)
         self.assertEqual(stats.mcnemar_exact([(True, False)] * 0 + [(False, False)])["p"], 1.0)

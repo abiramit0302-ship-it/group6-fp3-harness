@@ -30,7 +30,9 @@ def report(name, a, b, rows):
         print(f"{name}: no labelled items")
         return
     agree = sum(x == y for x, y in zip(a, b)) / len(a)
-    print(f"{name}: n={len(a)}  agreement={agree:.2%}  Cohen's kappa={cohen_kappa(a, b):.3f}")
+    k = cohen_kappa(a, b)
+    ktxt = "undefined (all labels identical)" if k is None else f"{k:.3f}"
+    print(f"{name}: n={len(a)}  agreement={agree:.2%}  Cohen's kappa={ktxt}")
     for (iid, x, y) in rows:
         if x != y:
             print(f"   disagreement on item {iid}: {x} vs {y}")

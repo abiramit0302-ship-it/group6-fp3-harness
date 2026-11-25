@@ -49,6 +49,9 @@ def main():
         decisions.append([tid, named, " ".join(map(str, ratings)), "KEEP" if keep else "REVISE"])
         binarized.append(["inferable" if r >= 4 else "not" for r in ratings])
     kappa = fleiss_kappa(binarized)
+    unanimous_binary = sum(len(set(b)) == 1 for b in binarized)
+    all_ratings = [[s[tid][1] for s in sheets] for tid in ids]
+    unanimous_exact = sum(len(set(r)) == 1 for r in all_ratings)
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     with open(a.out, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -57,7 +60,14 @@ def main():
     for d in decisions:
         print(f"{d[0]:28s} named={d[1]}/{len(sheets)} ratings={d[2]:8s} -> {d[3]}")
     n_keep = sum(d[3] == "KEEP" for d in decisions)
-    print(f"\nFleiss' kappa (binarized, {len(sheets)} raters, {len(ids)} tasks) = {kappa:.3f}  (target >= 0.6)")
+    print(f"\nPercent agreement (binarized): {unanimous_binary}/{len(ids)} tasks unanimous "
+          f"({unanimous_binary / len(ids):.0%})")
+    print(f"Exact agreement on the 1-5 scale: {unanimous_exact}/{len(ids)} tasks identical")
+    if kappa is None:
+        print(f"Fleiss' kappa (binarized, {len(sheets)} raters, {len(ids)} tasks) = undefined: every rating "
+              f"fell in one category, so chance agreement is 100%. Report percent agreement instead.")
+    else:
+        print(f"Fleiss' kappa (binarized, {len(sheets)} raters, {len(ids)} tasks) = {kappa:.3f}  (target >= 0.6)")
     print(f"KEEP {n_keep}, REVISE {len(ids) - n_keep}. Saved {a.out}")
 
 

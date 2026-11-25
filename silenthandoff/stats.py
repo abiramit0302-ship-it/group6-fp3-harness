@@ -2,6 +2,8 @@
 
 cohen_kappa      - judge vs human agreement (2 raters)
 fleiss_kappa     - inferability agreement (3+ raters, Fleiss 1971)
+Both return None when kappa is undefined: every rating falls in one category,
+so chance agreement is already 100%. Report percent agreement in that case.
 mcnemar_exact    - paired binary comparison (same task, two conditions)
 bootstrap_diff   - task-cluster bootstrap CI for a difference in rates
 """
@@ -17,7 +19,7 @@ def cohen_kappa(a, b):
     po = sum(x == y for x, y in zip(a, b)) / n
     ca, cb = Counter(a), Counter(b)
     pe = sum(ca[k] * cb[k] for k in set(ca) | set(cb)) / (n * n)
-    return 1.0 if pe == 1 else (po - pe) / (1 - pe)
+    return None if pe == 1 else (po - pe) / (1 - pe)  # None: undefined, every label identical
 
 
 def fleiss_kappa(ratings):
@@ -30,7 +32,7 @@ def fleiss_kappa(ratings):
     p_j = [sum(row[j] for row in counts) / (N * n_raters) for j in range(len(cats))]
     P_i = [(sum(x * x for x in row) - n_raters) / (n_raters * (n_raters - 1)) for row in counts]
     P_bar, P_e = sum(P_i) / N, sum(p * p for p in p_j)
-    return 1.0 if P_e == 1 else (P_bar - P_e) / (1 - P_e)
+    return None if P_e == 1 else (P_bar - P_e) / (1 - P_e)  # None: undefined, one category only
 
 
 def mcnemar_exact(pairs):
