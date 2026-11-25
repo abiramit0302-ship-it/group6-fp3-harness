@@ -6,6 +6,9 @@
 Rule (FP2 Section 4.4): KEEP a task if at least 2 of 3 raters named the constraint in
 step 1 AND every rating is >= 4. Otherwise REVISE; if it still fails after one
 revision, EXCLUDE it. Kappa is computed on binarized ratings (4-5 = inferable).
+
+If ratings came in several rounds, give each rater's files joined by commas:
+  --raters A_round1.csv,A_round2.csv B_round1.csv,B_round2.csv C_round1.csv,C_round2.csv
 """
 import argparse
 import csv
@@ -17,15 +20,21 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from silenthandoff.stats import fleiss_kappa  # noqa: E402
 
 
-def read(path):
-    with open(path, encoding="utf-8") as f:
-        rows = list(csv.reader(f))[1:]
-    return {r[0]: (r[2].strip().lower().startswith("y"), int(r[3])) for r in rows if r and r[3].strip()}
+def read(paths):
+    """One rater's ratings; paths may be several files joined by commas."""
+    out = {}
+    for path in paths.split(","):
+        with open(path, encoding="utf-8-sig") as f:
+            rows = list(csv.reader(f))[1:]
+        out.update({r[0]: (r[2].strip().lower().startswith("y"), int(r[3]))
+                    for r in rows if len(r) > 3 and r[3].strip()})
+    return out
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--raters", nargs="+", required=True, help="three filled step2 CSVs")
+    p.add_argument("--raters", nargs="+", required=True,
+                   help="one entry per rater: a step2 CSV, or several joined by commas")
     p.add_argument("--out", default="inferability/decisions.csv")
     a = p.parse_args()
     sheets = [read(path) for path in a.raters]

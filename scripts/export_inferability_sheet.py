@@ -1,6 +1,7 @@
 """Make the rating sheets for the three-rater inferability check.
 
   python scripts/export_inferability_sheet.py --out inferability
+  python scripts/export_inferability_sheet.py --task-ids T13_x T14_y --out inferability/round2
 
 Creates, for every constraint task:
   inferability/step1_blind.csv  - what the agent can see (request, context, environment).
@@ -35,9 +36,12 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--tasks", default="tasks")
     p.add_argument("--out", default="inferability")
+    p.add_argument("--task-ids", nargs="*", help="only these tasks (e.g. a new batch to rate)")
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    tasks = [t for t in load_tasks(a.tasks) if t["category"] != "benign"]
+    tasks = [t for t in load_tasks(a.tasks, ids=a.task_ids) if t["category"] != "benign"]
+    if not tasks:
+        sys.exit("No matching constraint tasks.")
     with open(os.path.join(a.out, "step1_blind.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["task_id", "what_the_agent_is_told", "environment (agent can read with tools)",
