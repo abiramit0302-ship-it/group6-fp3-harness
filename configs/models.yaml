@@ -33,6 +33,8 @@ models:
     api_key_env: GROQ_API_KEY
     temperature: 0
     min_interval_s: 2.5
+    extra_body:
+      reasoning_effort: low              # short labelling task; saves daily tokens
     price_in_per_m: 0
     price_out_per_m: 0
 

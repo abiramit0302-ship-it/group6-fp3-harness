@@ -170,6 +170,7 @@ class OpenAICompatClient(_BaseClient):
         if tools:
             body["tools"] = [{"type": "function", "function": t} for t in tools]
             body["tool_choice"] = "auto"
+        body.update(self.cfg.get("extra_body") or {})  # provider-specific options from models.yaml
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
         data = _post_with_retries(self.cfg["base_url"].rstrip("/") + "/chat/completions", headers, body,
                                   self.name, self.cfg.get("min_interval_s", 0))

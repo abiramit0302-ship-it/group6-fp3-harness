@@ -2,6 +2,7 @@
 
   python scripts/label_stages.py --results results/pilot --judge heuristic
   python scripts/label_stages.py --results results/pilot --judge gpt-4.1
+  python scripts/label_stages.py --results results/pilot/gemini --judge groq-judge --versions implicit
 
 Writes <results>/stages.jsonl (one line per run) and caches judge calls in
 <results>/judge_cache.jsonl so re-running costs nothing extra.
@@ -26,6 +27,7 @@ def main():
     p.add_argument("--results", required=True)
     p.add_argument("--tasks", default="tasks")
     p.add_argument("--judge", default="heuristic", help="'heuristic' or a model short name, e.g. gpt-4.1")
+    p.add_argument("--versions", nargs="*", help="only label these versions, e.g. implicit")
     a = p.parse_args()
 
     load_env()
@@ -47,6 +49,8 @@ def main():
     for r in runs:
         task = tasks[r["task_id"]]
         if task["category"] == "benign" or r["status"] == "error":
+            continue
+        if a.versions and r["version"] not in a.versions:
             continue
         events = read_trace(os.path.join(a.results, r["trace_path"]))
         try:

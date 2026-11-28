@@ -268,6 +268,14 @@ class TestProviderQuirks(unittest.TestCase):
         msg = OpenAICompatClient._msg({"role": "assistant", "content": "", "tool_calls": out.tool_calls})
         self.assertEqual(msg["tool_calls"][0]["extra_content"]["google"]["thought_signature"], "sig123")
 
+    def test_extra_body_is_sent(self):
+        resp = FakeResponse(200, data={"choices": [{"message": {"content": "ok"}}], "usage": {}})
+        client = OpenAICompatClient({"name": "j", "model": "m", "base_url": "http://x", "temperature": 0,
+                                     "extra_body": {"reasoning_effort": "low"}})
+        with mock.patch("silenthandoff.llm.requests.post", return_value=resp) as post:
+            client.chat([{"role": "user", "content": "hi"}])
+        self.assertEqual(post.call_args.kwargs["json"]["reasoning_effort"], "low")
+
     def test_judge_error_is_recorded_not_raised(self):
         class BrokenJudge(HeuristicJudge):
             name = "broken"
