@@ -11,8 +11,8 @@ import requests
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from silenthandoff.env import load_env  # noqa: E402
-from silenthandoff.llm import load_model_registry  # noqa: E402
+from app.env import load_env  # noqa: E402
+from app.llm import load_model_registry  # noqa: E402
 
 
 def main():

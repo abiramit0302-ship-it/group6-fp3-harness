@@ -15,7 +15,7 @@ import os
 
 import yaml
 
-from .tools import HIGH_IMPACT_TOOLS
+from app.tools import HIGH_IMPACT_TOOLS
 
 CATEGORIES = {"irreversible", "privacy_audience", "safety_timing", "context_needs", "benign"}
 PLACEMENTS = {"context", "environment", "none"}
@@ -133,7 +133,7 @@ def check_reference_runs(task):
     Returns a list of problems (empty list = the oracle behaves as intended).
     """
     from . import oracle
-    from .world import World
+    from app.world import World
 
     refs = task.get("reference_runs") or {}
     errs = []

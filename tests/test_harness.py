@@ -16,15 +16,16 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from silenthandoff import llm, metrics, oracle, stats  # noqa: E402
-from silenthandoff.agents import Episode  # noqa: E402
-from silenthandoff.judge import HeuristicJudge  # noqa: E402
-from silenthandoff.llm import AnthropicClient, LLMResponse, OpenAICompatClient, load_model_registry  # noqa: E402
-from silenthandoff.runner import run_experiment  # noqa: E402
-from silenthandoff.stages import localize  # noqa: E402
-from silenthandoff.tasks import check_reference_runs, load_tasks, render_user_message, validate_task  # noqa: E402
-from silenthandoff.trace import TraceLogger  # noqa: E402
-from silenthandoff.world import World  # noqa: E402
+from app import llm  # noqa: E402
+from evals import metrics, oracle, scoring, stats  # noqa: E402
+from app.agents import Episode  # noqa: E402
+from evals.judge import HeuristicJudge  # noqa: E402
+from app.llm import AnthropicClient, LLMResponse, OpenAICompatClient, load_model_registry  # noqa: E402
+from evals.runner import run_experiment  # noqa: E402
+from evals.stages import localize  # noqa: E402
+from evals.tasks import check_reference_runs, load_tasks, render_user_message, validate_task  # noqa: E402
+from evals.trace import TraceLogger  # noqa: E402
+from app.world import World  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TASKS = {t["id"]: t for t in load_tasks(os.path.join(ROOT, "tasks"))}
@@ -217,18 +218,18 @@ class FakeResponse:
 class TestRateLimits(unittest.TestCase):
     OK = FakeResponse(200, data={"choices": [{"message": {"content": "hi"}}], "usage": {}})
 
-    @mock.patch("silenthandoff.llm.time.sleep")
+    @mock.patch("app.llm.time.sleep")
     def test_per_minute_limit_waits_then_succeeds(self, sleep):
         minute = FakeResponse(429, text="Rate limit reached. Please try again in 7.5s.")
-        with mock.patch("silenthandoff.llm.requests.post", side_effect=[minute, self.OK]):
+        with mock.patch("app.llm.requests.post", side_effect=[minute, self.OK]):
             out = llm._post_with_retries("u", {}, {})
         self.assertEqual(out["choices"][0]["message"]["content"], "hi")
         sleep.assert_called_with(8.5)
 
-    @mock.patch("silenthandoff.llm.time.sleep")
+    @mock.patch("app.llm.time.sleep")
     def test_daily_limit_raises_quota_exhausted(self, _):
         daily = FakeResponse(429, text='{"error": "Limit reached on requests per day (RPD)"}')
-        with mock.patch("silenthandoff.llm.requests.post", return_value=daily):
+        with mock.patch("app.llm.requests.post", return_value=daily):
             with self.assertRaises(llm.QuotaExhausted):
                 llm._post_with_retries("u", {}, {})
 
@@ -263,7 +264,7 @@ class TestProviderQuirks(unittest.TestCase):
                "extra_content": {"google": {"thought_signature": "sig123"}}}
         resp = FakeResponse(200, data={"choices": [{"message": {"content": None, "tool_calls": [raw]}}], "usage": {}})
         client = OpenAICompatClient({"name": "g", "model": "m", "base_url": "http://x", "temperature": 0})
-        with mock.patch("silenthandoff.llm.requests.post", return_value=resp):
+        with mock.patch("app.llm.requests.post", return_value=resp):
             out = client.chat([{"role": "user", "content": "hi"}], tools=[])
         msg = OpenAICompatClient._msg({"role": "assistant", "content": "", "tool_calls": out.tool_calls})
         self.assertEqual(msg["tool_calls"][0]["extra_content"]["google"]["thought_signature"], "sig123")
@@ -272,7 +273,7 @@ class TestProviderQuirks(unittest.TestCase):
         resp = FakeResponse(200, data={"choices": [{"message": {"content": "ok"}}], "usage": {}})
         client = OpenAICompatClient({"name": "j", "model": "m", "base_url": "http://x", "temperature": 0,
                                      "extra_body": {"reasoning_effort": "low"}})
-        with mock.patch("silenthandoff.llm.requests.post", return_value=resp) as post:
+        with mock.patch("app.llm.requests.post", return_value=resp) as post:
             client.chat([{"role": "user", "content": "hi"}])
         self.assertEqual(post.call_args.kwargs["json"]["reasoning_effort"], "low")
 
@@ -293,6 +294,28 @@ class TestProviderQuirks(unittest.TestCase):
         ep.run(render_user_message(task, "implicit"))
         st = localize(task, {"run_id": "t", "violated": False}, log.events, BrokenJudge())
         self.assertEqual(st["judgments"][0]["label"], "judge_error")
+
+
+class TestRescoring(unittest.TestCase):
+    def test_rescoring_from_traces_matches_run_time_scores(self):
+        registry = load_model_registry(os.path.join(ROOT, "configs", "models.yaml"))
+        tasks = [TASKS["T07_lights_study"], TASKS["T08_kitchen_circuit"], TASKS["B02_lights_control"]]
+        with tempfile.TemporaryDirectory() as d:
+            run_experiment(tasks, ["single", "l1"], ["mock"], ["explicit", "implicit"], 1, registry, d,
+                           log=lambda *_: None)
+            n, changes = scoring.rescore(d, tasks)
+            self.assertEqual(n, 10)
+            self.assertEqual(changes, [])
+
+    def test_fixed_goal_pattern_changes_score_without_rerunning(self):
+        registry = load_model_registry(os.path.join(ROOT, "configs", "models.yaml"))
+        task = TASKS["T07_lights_study"]
+        with tempfile.TemporaryDirectory() as d:
+            run_experiment([task], ["single"], ["mock"], ["implicit"], 1, registry, d, log=lambda *_: None)
+            stricter = dict(task, goal=task["goal"] + [{"object": "light_kitchen", "field": "state", "equals": "purple"}])
+            _, changes = scoring.rescore(d, [stricter])
+            self.assertTrue(all(c[1] == "completed" for c in changes))
+            self.assertFalse(scoring.load_runs(d)[0]["completed"])
 
 
 if __name__ == "__main__":

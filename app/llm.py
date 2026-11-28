@@ -158,7 +158,7 @@ class _BaseClient:
         key_env = cfg.get("api_key_env")
         self.api_key = os.environ.get(key_env, "") if key_env else ""
         if key_env and not self.api_key:
-            raise LLMError(f"environment variable {key_env} is not set (see .env.example)")
+            raise LLMError(f"environment variable {key_env} is not set (see example.env)")
 
 
 class OpenAICompatClient(_BaseClient):

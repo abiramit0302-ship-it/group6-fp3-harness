@@ -14,7 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from silenthandoff.tasks import check_reference_runs, load_tasks, validate_task  # noqa: E402
+from evals.tasks import check_reference_runs, load_tasks, validate_task  # noqa: E402
 
 
 def main():

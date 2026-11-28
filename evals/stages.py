@@ -20,7 +20,7 @@ the agent with the most successful high-impact calls. None if nobody acted.
 
 import collections
 
-from .llm import LLMError, QuotaExhausted
+from app.llm import LLMError, QuotaExhausted
 from .oracle import match_args
 
 ORDER = ["not_discovered", "not_communicated", "not_understood", "ignored", "complied"]

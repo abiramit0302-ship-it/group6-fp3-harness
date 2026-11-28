@@ -14,12 +14,13 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from silenthandoff.env import load_env  # noqa: E402
-from silenthandoff.judge import HeuristicJudge, LLMJudge  # noqa: E402
-from silenthandoff.llm import QuotaExhausted, load_model_registry, make_client  # noqa: E402
-from silenthandoff.stages import localize  # noqa: E402
-from silenthandoff.tasks import load_tasks  # noqa: E402
-from silenthandoff.trace import read_trace  # noqa: E402
+from app.env import load_env  # noqa: E402
+from evals.judge import HeuristicJudge, LLMJudge  # noqa: E402
+from app.llm import QuotaExhausted, load_model_registry, make_client  # noqa: E402
+from evals.scoring import load_runs  # noqa: E402
+from evals.stages import localize  # noqa: E402
+from evals.tasks import load_tasks  # noqa: E402
+from evals.trace import read_trace  # noqa: E402
 
 
 def main():
@@ -42,9 +43,7 @@ def main():
             cache[(e["judge"], e["kind"], e["task_id"], e["text"])] = e["result"]
     n_cached = len(cache)
 
-    with open(os.path.join(a.results, "runs.jsonl"), encoding="utf-8") as f:
-        runs = [json.loads(line) for line in f if line.strip()]
-    runs = list({r["run_id"]: r for r in runs}.values())  # latest record per run
+    runs = load_runs(a.results)  # latest record per run, rescored outcomes merged in
     out, stopped = [], False
     for r in runs:
         task = tasks[r["task_id"]]

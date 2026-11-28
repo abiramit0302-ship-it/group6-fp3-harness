@@ -20,11 +20,11 @@ import time
 import traceback
 
 from . import oracle
-from .agents import Episode, Limits
-from .llm import make_client
+from app.agents import Episode, Limits
+from app.llm import make_client
 from .tasks import render_user_message, versions_for
 from .trace import TraceLogger
-from .world import World
+from app.world import World
 
 
 def run_id_for(task_id, version, condition, model, supervisor_model, trial):

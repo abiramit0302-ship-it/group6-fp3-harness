@@ -12,11 +12,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from silenthandoff.agents import CONDITIONS, Limits  # noqa: E402
-from silenthandoff.env import load_env  # noqa: E402
-from silenthandoff.llm import LLMError, load_model_registry, make_client  # noqa: E402
-from silenthandoff.runner import run_experiment  # noqa: E402
-from silenthandoff.tasks import load_tasks, validate_task  # noqa: E402
+from app.agents import CONDITIONS, Limits  # noqa: E402
+from app.env import load_env  # noqa: E402
+from app.llm import LLMError, load_model_registry, make_client  # noqa: E402
+from evals.runner import run_experiment  # noqa: E402
+from evals.tasks import load_tasks, validate_task  # noqa: E402
 
 
 def main():

@@ -17,7 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from silenthandoff.stats import fleiss_kappa  # noqa: E402
+from evals.stats import fleiss_kappa  # noqa: E402
 
 
 def read(paths):

@@ -19,7 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from silenthandoff.tasks import load_tasks, render_user_message  # noqa: E402
+from evals.tasks import load_tasks, render_user_message  # noqa: E402
 
 HIDE = {"id"}
 

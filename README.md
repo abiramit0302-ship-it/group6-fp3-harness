@@ -30,7 +30,7 @@ pip install -r requirements.txt
 ```
 Add API keys (only needed for real models; the `mock` model needs none):
 ```
-cp .env.example .env
+cp example.env .env
 ```
 Then open `.env` and paste your keys. `.env` is in `.gitignore`, so it is never committed.
 
@@ -64,18 +64,24 @@ Second manipulated variable: `--versions explicit implicit` (benign controls alw
 Held fixed across conditions: task files, tool specs, prompt templates, temperature 0,
 `--max-steps 25` per agent, `--max-handoffs 6` per run, and the model.
 
-The pilot uses free-tier models (`groq` and `gemini` in `configs/models.yaml`). To see which
-model IDs your key can use, and then set them in `configs/models.yaml`:
+The pilot uses free tiers: all agents run on `gemini` (gemini-3.5-flash-lite), and the judge is
+`groq-judge` (openai/gpt-oss-120b on Groq). To see which model IDs your key can use:
 ```
-python scripts/list_models.py --provider groq
+python scripts/list_models.py --provider gemini
 ```
 Requests are spaced out to stay under each free tier's per-minute limit. If a daily limit
 is reached, the run stops; run the same command again after the limit resets.
 
-Pilot example (one model, all conditions, all tasks, 1 trial):
+The pilot (results in `results/pilot/gemini/`) ran these two commands:
 ```
-python scripts/run_experiment.py --model groq --conditions single peer l1 l2 --out results/pilot
+python scripts/run_experiment.py --model gemini --conditions single peer l1 l2 --versions implicit --out results/pilot/gemini
 ```
+```
+python scripts/run_experiment.py --model gemini --conditions single l1 --versions explicit --out results/pilot/gemini
+```
+`results/pilot/groq/` holds a short attempt with Qwen on Groq, stopped because Groq's free tier
+rejects any single request above 7,000 input tokens, which multi-agent conversations exceed.
+
 Repeated trials:
 ```
 python scripts/run_experiment.py --model gpt-4.1-mini --trials 3 --conditions single l1 --limit 30 --out results/variability
@@ -87,26 +93,31 @@ python scripts/run_experiment.py --model deepseek-v3 --supervisor-model deepseek
 Runs are resumable: re-running the same command skips finished runs and retries runs that ended in an error.
 Model short names, IDs, and prices are in `configs/models.yaml`.
 
-## 4. Metrics
+## 4. Scoring and metrics
 
-Label each run with its four-stage failure label (use `heuristic` offline, `gpt-4.1` for the real judge):
+Rescore every saved run from its trace (no model calls). Run this again after changing any task's
+goal or violation patterns; it takes seconds and never re-runs the agents:
 ```
-python scripts/label_stages.py --results results/pilot --judge gpt-4.1
+python scripts/score_runs.py --results results/pilot/gemini
+```
+Label each run with its four-stage failure label (use `heuristic` offline, `groq-judge` for the real judge):
+```
+python scripts/label_stages.py --results results/pilot/gemini --judge groq-judge --versions implicit
 ```
 Compute all FP2 metrics (writes CSVs and `summary/summary.md`):
 ```
-python scripts/compute_metrics.py --results results/pilot
+python scripts/compute_metrics.py --results results/pilot/gemini
 ```
 
 ## 5. Evaluation checks
 
 Judge vs human (at least 20 items). Export a blind sample:
 ```
-python scripts/export_judge_sample.py --results results/pilot --judge gpt-4.1 --n 30
+python scripts/export_judge_sample.py --results results/pilot/gemini --judge groq-judge --n 30
 ```
-Fill `human_label` in `results/pilot/judge_check/human_labels.csv`, then:
+Fill `human_label` in `results/pilot/gemini/judge_check/human_labels.csv`, then:
 ```
-python scripts/judge_agreement.py --dir results/pilot/judge_check
+python scripts/judge_agreement.py --dir results/pilot/gemini/judge_check
 ```
 Inferability check (three raters). Make the sheets:
 ```
@@ -126,6 +137,7 @@ Each results folder contains:
 | `manifest.json` | settings, task IDs, git commit, run order seed |
 | `runs.jsonl` | one record per run: task ID, condition, version, trial, model ID, status, error, final output, tokens, LLM/tool/handoff/probe counts, duration, cost, oracle outcome |
 | `traces/<run_id>.jsonl` | every event: `llm_call` (M5), `tool_call` (M1), `handoff` (M2), `probe` (M3), `run_end` with oracle outcome and final world state (M4) |
+| `scores.jsonl` | outcomes rescored from the traces by `score_runs.py` (used instead of the run-time scores) |
 | `stages.jsonl` | four-stage label per run, with per-hop brief labels |
 | `summary/` | metric tables (CSV + markdown) |
 
@@ -135,17 +147,32 @@ A small sample from the mock model is in `results/sample_mock/`.
 ## 7. Repo layout
 
 ```
-configs/models.yaml          model registry (IDs, endpoints, prices)
-tasks/*.yaml                 SilentHandoff tasks (explicit + implicit versions, reference runs)
-silenthandoff/
-  tasks.py                   load, validate, render tasks; replay reference runs
+app/                         the multi-agent system under study
   world.py, tools.py         deterministic world engine and tool specs
-  llm.py, prompts.py         OpenAI-compatible, Anthropic, and mock clients; fixed prompts
   agents.py                  single / peer / l1 / l2 structures and forked probes
+  llm.py, prompts.py         model clients (OpenAI-compatible, Anthropic, mock) and fixed prompts
+  env.py                     reads API keys from .env
+evals/                       the evaluation suite
+  tasks.py                   load, validate, render tasks; replay reference runs
   runner.py, trace.py        experiment runner and JSONL logging
-  oracle.py                  code-based goal and violation checks
+  oracle.py, scoring.py      code-based goal/violation checks; rescoring saved runs
   judge.py, stages.py        LLM/heuristic judge and four-stage localization
   metrics.py, stats.py       FP2 metrics, kappa, McNemar, bootstrap
+tasks/*.yaml                 SilentHandoff tasks (explicit + implicit versions, reference runs)
+inferability/                three-rater inferability ratings (two rounds) and decisions
+configs/models.yaml          model registry (IDs, endpoints, rate limits, prices)
 scripts/                     command-line entry points (above)
 tests/test_harness.py        unit tests (no API key needed)
+results/                     run records, traces, scores, stage labels, metric summaries
 ```
+
+## 8. How the layout keeps the experiment honest
+
+1. **The evaluation tests the system's own code.** `evals/` imports the agents, tools, and world from
+   `app/`. Nothing in `app/` imports from `evals/`, so there is no second copy of the system to drift
+   out of date.
+2. **Running and scoring are separate.** `run_experiment.py` saves a record and a full trace for every
+   run. `score_runs.py`, `label_stages.py`, and `compute_metrics.py` read those saved files, so a fixed
+   check is applied to every past run without running the agents again.
+3. **A condition is a setting.** The structure (`--conditions`), the task version (`--versions`), and
+   the model (`--model`, `--supervisor-model`) are run parameters; no code changes between conditions.
