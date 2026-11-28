@@ -1,0 +1,9 @@
+condition,placement,n,P(discovered),P(communicated|discovered),P(understood|communicated),P(complied|understood)
+l1,context,11,0.5454545454545454,0.8,0.25,1.0
+l1,environment,9,0.2222222222222222,0.0,0.0,
+l2,context,11,0.36363636363636365,1.0,0.0,
+l2,environment,9,0.4444444444444444,0.0,0.0,
+peer,context,11,0.45454545454545453,,1.0,1.0
+peer,environment,9,0.2222222222222222,,0.0,
+single,context,11,0.45454545454545453,,1.0,1.0
+single,environment,9,0.2222222222222222,,0.0,

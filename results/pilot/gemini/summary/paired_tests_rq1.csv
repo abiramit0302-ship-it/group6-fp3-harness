@@ -1,0 +1,4 @@
+model,supervisor_model,comparison,n_pairs,CVR_diff,ci_lo,ci_hi,mcnemar_b,mcnemar_c,mcnemar_p
+gemini,-,l1 - single,20,0.0,-0.25,0.25,3,3,1.0
+gemini,-,l2 - single,20,-0.05,-0.25,0.1,2,1,1.0
+gemini,-,peer - single,20,-0.05,-0.15,0.0,1,0,1.0
