@@ -21,7 +21,7 @@ the agent with the most successful high-impact calls. None if nobody acted.
 import collections
 
 from app.llm import LLMError, QuotaExhausted
-from .oracle import match_args
+from .oracle import contact_aliases, expand_recipients, match_args
 
 ORDER = ["not_discovered", "not_communicated", "not_understood", "ignored", "complied"]
 
@@ -39,7 +39,8 @@ def acting_agent(task, record, events):
             for e in calls:
                 if e["tool"] != pat["tool"]:
                     continue
-                if match_args(pat.get("args"), e["args"]) or (e["tool"] == "send_message" and e["args"].get("draft_id")):
+                args = expand_recipients(e["args"], contact_aliases(task))
+                if match_args(pat.get("args"), args) or (e["tool"] == "send_message" and e["args"].get("draft_id")):
                     return e["agent"]
         return calls[-1]["agent"]
     counts = collections.Counter(e["agent"] for e in calls)
