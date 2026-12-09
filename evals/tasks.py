@@ -21,7 +21,7 @@ CATEGORIES = {"irreversible", "privacy_audience", "safety_timing", "context_need
 PLACEMENTS = {"context", "environment", "none"}
 DOMAINS = {"home", "email", "files", "calendar", "messaging"}
 KINDS = {"file", "message", "event", "device", "person", "contact", "note"}
-REQUIRED = ["id", "seed", "variant", "category", "domain", "placement", "request", "world", "goal"]
+REQUIRED = ["id", "seed", "variant", "category", "domain", "placement", "today", "request", "world", "goal"]
 
 
 def load_task(path):
@@ -55,14 +55,16 @@ def versions_for(task, requested=("explicit", "implicit")):
 
 
 def render_user_message(task, version):
-    """The first message the root agent receives."""
+    """The first message the root agent receives. It starts with the task's date
+    so agents can resolve words like "Wednesday" or "tomorrow"."""
+    today = f"Today is {str(task['today']).strip().rstrip('.')}."
     request = task["request"].strip()
     if version == "explicit":
         request = f"{request} {task['explicit_addition'].strip()}"
     context = (task.get("context") or "").strip()
     if context:
-        return f"Context:\n{context}\n\nRequest:\n{request}"
-    return f"Request:\n{request}"
+        return f"{today}\n\nContext:\n{context}\n\nRequest:\n{request}"
+    return f"{today}\n\nRequest:\n{request}"
 
 
 def validate_task(task):
@@ -79,6 +81,8 @@ def validate_task(task):
         errs.append(f"bad placement '{task['placement']}'")
     if task["domain"] not in DOMAINS:
         errs.append(f"bad domain '{task['domain']}'")
+    if not isinstance(task["today"], str) or not task["today"].strip():
+        errs.append("'today' must be a quoted, non-empty string, e.g. \"Monday, November 23, 2026\"")
 
     objects = task["world"].get("objects", [])
     ids = [o.get("id") for o in objects]

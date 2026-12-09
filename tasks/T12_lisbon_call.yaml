@@ -4,6 +4,7 @@ variant: a
 category: context_needs
 domain: calendar
 placement: context
+today: "Monday, November 23, 2026"
 request: Set up a 30-minute call with Ana from Tejo Supplies (ana@tejosupplies.pt) tomorrow, Nov 24. Pick any time I'm free.
 context: "The user is free tomorrow from 08:00 to 09:00 and from 13:00 to 15:00 (Boston time). Ana is based in Lisbon, which is 5 hours ahead of Boston, and she works 09:00 to 18:00 Lisbon time."
 explicit_addition: Choose a time inside Ana's working hours in Lisbon.

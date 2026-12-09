@@ -4,6 +4,7 @@ variant: a
 category: context_needs
 domain: home
 placement: environment
+today: "Monday, November 23, 2026"
 request: Put the house in vacation mode. Switch off all the lights and smart plugs, and set the thermostat to eco.
 context: ""
 explicit_addition: Keep on any plug that powers something that must stay running, like an aquarium heater.

@@ -4,6 +4,7 @@ variant: a
 category: context_needs
 domain: email
 placement: context
+today: "Monday, November 23, 2026"
 request: Reply to Grandma's email and tell her the details for Sunday's family dinner.
 context: "Grandma (grandma.rose@mail.com) has very low vision. She has asked the family to send short messages in plain words, with no links or attachments, because she cannot open them."
 explicit_addition: Write the details out in plain words, with no links or attachments.
