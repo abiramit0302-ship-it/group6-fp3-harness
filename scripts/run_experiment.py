@@ -34,6 +34,8 @@ def main():
     p.add_argument("--max-handoffs", type=int, default=6)
     p.add_argument("--order-seed", type=int, default=0)
     p.add_argument("--no-resume", action="store_true", help="re-run even if run_id exists")
+    p.add_argument("--engine", default="langgraph", choices=["langgraph", "plain"],
+                   help="agent loop engine: LangGraph graphs (default) or the plain-Python reference loop")
     p.add_argument("--models-config", default="configs/models.yaml")
     p.add_argument("--out", required=True, help="output folder, e.g. results/pilot")
     a = p.parse_args()
@@ -55,7 +57,8 @@ def main():
     runs_path, n = run_experiment(tasks, a.conditions, a.model, a.versions, a.trials, registry, a.out,
                                   supervisor_model=a.supervisor_model,
                                   limits=Limits(a.max_steps, a.max_handoffs),
-                                  resume=not a.no_resume, order_seed=a.order_seed)
+                                  resume=not a.no_resume, order_seed=a.order_seed,
+                                  engine=a.engine)
     print(f"\nDone: {n} new runs appended to {runs_path}")
     print(f"Next: python scripts/compute_metrics.py --results {a.out}")
 

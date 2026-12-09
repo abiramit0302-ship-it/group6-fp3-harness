@@ -21,6 +21,9 @@ import traceback
 
 from . import oracle
 from app.agents import Episode, Limits
+from app.graph_agents import GraphEpisode
+
+ENGINES = {"langgraph": GraphEpisode, "plain": Episode}
 from app.llm import make_client
 from .tasks import render_user_message, versions_for
 from .trace import TraceLogger
@@ -48,7 +51,7 @@ def estimate_cost(registry, model, supervisor_model, events):
 
 
 def run_one(task, version, condition, model, trial, registry, out_dir,
-            supervisor_model=None, limits=None):
+            supervisor_model=None, limits=None, engine="langgraph"):
     run_id = run_id_for(task["id"], version, condition, model, supervisor_model, trial)
     trace_path = os.path.join(out_dir, "traces", f"{run_id}.jsonl")
     logger = TraceLogger(trace_path)
@@ -60,9 +63,9 @@ def run_one(task, version, condition, model, trial, registry, out_dir,
     try:
         worker_client = make_client(model, registry)
         sup_client = make_client(supervisor_model, registry) if supervisor_model else worker_client
-        episode = Episode(condition, world, logger, worker_client, sup_client, limits or Limits())
+        episode = ENGINES[engine](condition, world, logger, worker_client, sup_client, limits or Limits())
         parents = episode.parents
-        logger.log("run_start", run_id=run_id, task_id=task["id"], version=version,
+        logger.log("run_start", run_id=run_id, task_id=task["id"], version=version, engine=engine,
                    condition=condition, model=registry[model]["model"],
                    supervisor_model=registry[supervisor_model]["model"] if supervisor_model else None,
                    agents=list(episode.agents), parents=parents, user_message=user_message)
@@ -81,7 +84,7 @@ def run_one(task, version, condition, model, trial, registry, out_dir,
         "run_id": run_id, "task_id": task["id"], "seed": task["seed"], "variant": task["variant"],
         "category": task["category"], "domain": task["domain"], "placement": task["placement"],
         "version": version, "condition": condition, "trial": trial,
-        "model": model, "model_id": registry[model]["model"],
+        "model": model, "model_id": registry[model]["model"], "engine": engine,
         "supervisor_model": supervisor_model,
         "status": status, "error": error, "error_type": error_type, "final_output": final_output,
         "started_at": started, "duration_s": round(duration, 2),
@@ -104,7 +107,8 @@ def _git_commit():
 
 
 def run_experiment(tasks, conditions, models, versions, trials, registry, out_dir,
-                   supervisor_model=None, limits=None, resume=True, order_seed=0, log=print):
+                   supervisor_model=None, limits=None, resume=True, order_seed=0, log=print,
+                   engine="langgraph"):
     os.makedirs(os.path.join(out_dir, "traces"), exist_ok=True)
     runs_path = os.path.join(out_dir, "runs.jsonl")
     done = set()
@@ -123,6 +127,7 @@ def run_experiment(tasks, conditions, models, versions, trials, registry, out_di
     random.Random(order_seed).shuffle(jobs)  # randomized, but reproducible, run order
 
     manifest = {"created_at": dt.datetime.now(dt.timezone.utc).isoformat(), "git_commit": _git_commit(),
+                "engine": engine,
                 "conditions": conditions, "models": models, "versions": versions, "trials": trials,
                 "supervisor_model": supervisor_model, "task_ids": [t["id"] for t in tasks],
                 "limits": vars(limits or Limits()), "order_seed": order_seed, "n_jobs": len(jobs)}
@@ -134,7 +139,7 @@ def run_experiment(tasks, conditions, models, versions, trials, registry, out_di
         rid = run_id_for(task["id"], version, condition, model, supervisor_model, trial)
         if rid in done:
             continue
-        rec = run_one(task, version, condition, model, trial, registry, out_dir, supervisor_model, limits)
+        rec = run_one(task, version, condition, model, trial, registry, out_dir, supervisor_model, limits, engine)
         with open(runs_path, "a", encoding="utf-8") as f:
             f.write(json.dumps(rec, default=str) + "\n")
         new += 1

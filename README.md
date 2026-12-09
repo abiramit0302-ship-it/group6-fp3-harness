@@ -9,7 +9,7 @@ the FP2 metrics, including the four-stage failure label
 
 ## 1. Setup
 
-Requires Python 3.9 or newer. Run each command separately, from the repo root.
+Requires Python 3.11 or newer (LangGraph needs it). Run each command separately, from the repo root.
 On macOS, use `python3` instead of `python` until the virtual environment is activated.
 
 Create a virtual environment:
@@ -52,6 +52,8 @@ python scripts/run_experiment.py --model mock --task-ids T07_lights_study T08_ki
 ## 3. Running experimental conditions
 
 The condition is a run parameter: `--conditions single peer l1 l2` (any subset).
+Agents run as LangGraph graphs (`app/graph_agents.py`). `--engine plain` runs the same agents with
+the plain-Python reference loop in `app/agents.py`; the tests check that both produce identical traces.
 
 | Condition | Structure | Manipulated variable |
 |---|---|---|
@@ -149,7 +151,8 @@ A small sample from the mock model is in `results/sample_mock/`.
 ```
 app/                         the multi-agent system under study
   world.py, tools.py         deterministic world engine and tool specs
-  agents.py                  single / peer / l1 / l2 structures and forked probes
+  graph_agents.py            LangGraph graphs: one tool-calling graph per agent, nested for delegation
+  agents.py                  agent setup, forked probes, tool handling; plain-Python reference loop
   llm.py, prompts.py         model clients (OpenAI-compatible, Anthropic, mock) and fixed prompts
   env.py                     reads API keys from .env
 evals/                       the evaluation suite
