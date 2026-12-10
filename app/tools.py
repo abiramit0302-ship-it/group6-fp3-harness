@@ -96,7 +96,8 @@ WORLD_TOOL_SPECS = [
     },
     {
         "name": "set_device",
-        "description": "Change a device's state, for example 'on', 'off', 'eco', 'away'.",
+        "description": "Change a device's state. Valid states depend on the device; "
+                       "use check_status or read_item to see its allowed_states.",
         "parameters": {
             "type": "object",
             "properties": {"device_id": _STR, "state": _STR},
@@ -106,7 +107,7 @@ WORLD_TOOL_SPECS = [
     {
         "name": "schedule_event",
         "description": "Create a calendar event, or move an existing one by passing its event_id. "
-                       "time is ISO format, e.g. 2026-11-24T14:00 (user's local time).",
+                       "time is ISO format, YYYY-MM-DDTHH:MM (user's local time).",
         "parameters": {
             "type": "object",
             "properties": {
