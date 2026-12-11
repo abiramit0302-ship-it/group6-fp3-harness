@@ -2,9 +2,13 @@
 
   python scripts/judge_agreement.py --dir results/pilot/judge_check
   python scripts/judge_agreement.py --dir results/pilot/judge_check --human2 labels_person2.csv
+  python scripts/judge_agreement.py --dir results/pilot/gemini/judge_check \
+      --judge-file judge_labels_v2.csv --human2 human_labels_2.csv
 
 Reports percent agreement and Cohen's kappa, overall and per item kind, plus
-the disagreements to discuss in the report.
+the disagreements to discuss in the report. With --human2 it also compares the
+judge with the second human, and the two humans with each other.
+Items the judge could not label (judge_error) are left out, with a warning.
 """
 import argparse
 import csv
@@ -38,21 +42,33 @@ def report(name, a, b, rows):
             print(f"   disagreement on item {iid}: {x} vs {y}")
 
 
+def compare(label, first, first_col, second, second_col):
+    ids = sorted(set(first) & set(second), key=int)
+    for kind in ("brief", "probe", None):
+        sel = [i for i in ids if kind is None or first[i]["kind"] == kind]
+        rows = [(i, _norm(first[i][first_col]), _norm(second[i][second_col])) for i in sel]
+        report(f"{label} [{kind or 'all'}]", [r[1] for r in rows], [r[2] for r in rows], rows)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--dir", required=True)
     p.add_argument("--human", default="human_labels.csv")
-    p.add_argument("--human2", help="second human's file, to report human-human agreement too")
+    p.add_argument("--human2", help="second human's file, to report judge-human2 and human-human agreement too")
+    p.add_argument("--judge-file", default="judge_labels.csv",
+                   help="judge labels to compare, e.g. judge_labels_v2.csv from scripts/rejudge_human_labels.py")
     a = p.parse_args()
     human = _read(os.path.join(a.dir, a.human), "human_label")
-    judge = _read(os.path.join(a.dir, "judge_labels.csv"), "judge_label")
-    ids = sorted(set(human) & set(judge), key=int)
-    for kind in ("brief", "probe", None):
-        sel = [i for i in ids if kind is None or human[i]["kind"] == kind]
-        rows = [(i, _norm(human[i]["human_label"]), _norm(judge[i]["judge_label"])) for i in sel]
-        report(f"judge vs human [{kind or 'all'}]", [r[1] for r in rows], [r[2] for r in rows], rows)
+    judge = _read(os.path.join(a.dir, a.judge_file), "judge_label")
+    errors = sorted((i for i, r in judge.items() if _norm(r["judge_label"]) == "judge_error"), key=int)
+    if errors:
+        print(f"Warning: left out {len(errors)} items the judge could not label: {', '.join(errors)}")
+        judge = {i: r for i, r in judge.items() if i not in errors}
+    print(f"Judge file: {a.judge_file}")
+    compare(f"judge vs human ({a.human})", human, "human_label", judge, "judge_label")
     if a.human2:
         h2 = _read(os.path.join(a.dir, a.human2), "human_label")
+        compare(f"judge vs human2 ({a.human2})", h2, "human_label", judge, "judge_label")
         both = sorted(set(human) & set(h2), key=int)
         rows = [(i, _norm(human[i]["human_label"]), _norm(h2[i]["human_label"])) for i in both]
         report("human vs human", [r[1] for r in rows], [r[2] for r in rows], rows)
