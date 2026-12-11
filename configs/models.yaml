@@ -63,6 +63,18 @@ models:
     price_in_per_m: 0.40
     price_out_per_m: 1.60
 
+  or-judge:
+    provider: openai
+    model: openai/gpt-oss-120b
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    temperature: 0
+    extra_body:
+      reasoning:
+        effort: low
+    price_in_per_m: 0.03
+    price_out_per_m: 0.15
+
   # ---- Paid models from the FP2 plan (optional, need paid keys) ---------------
   gpt-4.1-mini:
     provider: openai
