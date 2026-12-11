@@ -8,3 +8,4 @@ results/*
 !results/pilot/
 inferability/step1_blind_*.csv
 .DS_Store
+!results/fp4/
