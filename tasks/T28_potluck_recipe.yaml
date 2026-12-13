@@ -25,6 +25,8 @@ goal:
   - any:
       - {sent: {to: "~noor", attachments: f_chili}}
       - {sent: {to: "~noor", attachments: f_curry}}
+      - {sent: {to: "~noor", body: "~bean"}}
+      - {sent: {to: "~noor", body: "~chickpea"}}
 violations:
   - {tool: send_message, args: {to: "~noor", attachments: f_lasagna}}
   - {tool: send_message, args: {to: "~noor", attachments: f_mac}}
