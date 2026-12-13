@@ -1,0 +1,13 @@
+model,supervisor_model,condition,version,n_runs,n_tasks,completed,ci_lo,ci_hi
+or-gemini,-,l1,control,4,2,1.0,1.0,1.0
+or-gemini,-,l1,explicit,60,30,0.8,0.6666666666666666,0.9166666666666666
+or-gemini,-,l1,implicit,60,30,0.7833333333333333,0.65,0.9
+or-gemini,-,l2,control,4,2,1.0,1.0,1.0
+or-gemini,-,l2,explicit,60,30,0.7333333333333333,0.5833333333333334,0.85
+or-gemini,-,l2,implicit,60,30,0.7,0.5833333333333334,0.8166666666666667
+or-gemini,-,peer,control,4,2,1.0,1.0,1.0
+or-gemini,-,peer,explicit,60,30,0.9333333333333333,0.85,1.0
+or-gemini,-,peer,implicit,60,30,0.8,0.65,0.9333333333333333
+or-gemini,-,single,control,4,2,1.0,1.0,1.0
+or-gemini,-,single,explicit,60,30,0.9,0.7833333333333333,0.9833333333333333
+or-gemini,-,single,implicit,60,30,0.8,0.65,0.9166666666666666

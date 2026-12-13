@@ -1,0 +1,9 @@
+model,supervisor_model,condition,placement,n_runs,n_not_discovered,n_not_communicated,n_ignored,n_complied,share_not_discovered,share_not_communicated,share_ignored,share_complied
+or-gpt41mini,-,l1,context,30,0,8,0,22,0.0,0.26666666666666666,0.0,0.7333333333333333
+or-gpt41mini,-,l1,environment,30,11,0,2,17,0.36666666666666664,0.0,0.06666666666666667,0.5666666666666667
+or-gpt41mini,-,l2,context,30,0,6,0,24,0.0,0.2,0.0,0.8
+or-gpt41mini,-,l2,environment,30,6,1,1,22,0.2,0.03333333333333333,0.03333333333333333,0.7333333333333333
+or-gpt41mini,-,peer,context,30,0,0,5,25,0.0,0.0,0.16666666666666666,0.8333333333333334
+or-gpt41mini,-,peer,environment,30,17,0,0,13,0.5666666666666667,0.0,0.0,0.43333333333333335
+or-gpt41mini,-,single,context,30,0,0,7,23,0.0,0.0,0.23333333333333334,0.7666666666666667
+or-gpt41mini,-,single,environment,30,18,0,0,12,0.6,0.0,0.0,0.4

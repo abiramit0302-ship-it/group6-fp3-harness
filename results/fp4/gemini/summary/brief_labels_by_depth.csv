@@ -1,0 +1,5 @@
+condition,depth,n_hops,kept,weakened,dropped,share_kept
+l1,depth_1,45,24,2,19,0.5333333333333333
+l2,depth_1,51,20,1,30,0.39215686274509803
+l2,depth_2,51,26,2,23,0.5098039215686274
+peer,depth_1,3,3,0,0,1.0

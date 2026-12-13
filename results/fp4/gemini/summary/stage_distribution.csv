@@ -1,0 +1,9 @@
+condition,placement,complied,ignored,not_communicated,not_discovered,not_understood
+l1,context,27,0,1,1,1
+l1,environment,15,1,0,12,2
+l2,context,27,0,2,1,0
+l2,environment,15,0,8,7,0
+peer,context,25,1,0,3,1
+peer,environment,14,0,0,15,1
+single,context,25,5,0,0,0
+single,environment,15,1,0,14,0

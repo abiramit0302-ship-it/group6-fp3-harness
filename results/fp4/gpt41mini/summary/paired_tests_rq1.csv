@@ -1,0 +1,4 @@
+model,supervisor_model,comparison,n_pairs,CVR_diff,ci_lo,ci_hi,mcnemar_b,mcnemar_c,mcnemar_p
+or-gpt41mini,-,l1 - single,60,-0.06666666666666667,-0.23333333333333334,0.1,9,5,0.4239501953125
+or-gpt41mini,-,l2 - single,60,-0.18333333333333332,-0.36666666666666664,0.0,15,4,0.0192108154296875
+or-gpt41mini,-,peer - single,60,-0.05,-0.16666666666666666,0.05,5,2,0.453125
