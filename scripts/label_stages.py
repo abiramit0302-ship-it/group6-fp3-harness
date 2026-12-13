@@ -43,27 +43,35 @@ def main():
             cache[(e["judge"], e["kind"], e["task_id"], e["text"])] = e["result"]
     n_cached = len(cache)
 
+    def save_cache():
+        # written often, so an interrupted run keeps every judgment made so far
+        tmp = cache_path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            for (jn, kind, tid, text), res in cache.items():
+                f.write(json.dumps({"judge": jn, "kind": kind, "task_id": tid, "text": text, "result": res}) + "\n")
+        os.replace(tmp, cache_path)
+
     runs = load_runs(a.results)  # latest record per run, rescored outcomes merged in
+    todo = [r for r in runs
+            if tasks[r["task_id"]]["category"] != "benign" and r["status"] != "error"
+            and (not a.versions or r["version"] in a.versions)]
     out, stopped = [], False
-    for r in runs:
+    for i, r in enumerate(todo, 1):
         task = tasks[r["task_id"]]
-        if task["category"] == "benign" or r["status"] == "error":
-            continue
-        if a.versions and r["version"] not in a.versions:
-            continue
         events = read_trace(os.path.join(a.results, r["trace_path"]))
         try:
             out.append(localize(task, r, events, judge, cache))
         except QuotaExhausted:
             stopped = True
             break
+        print(f"[{i}/{len(todo)}] {r['run_id']}", flush=True)
+        if i % 10 == 0:
+            save_cache()
 
     with open(os.path.join(a.results, "stages.jsonl"), "w", encoding="utf-8") as f:
         for s in out:
             f.write(json.dumps(s) + "\n")
-    with open(cache_path, "w", encoding="utf-8") as f:
-        for (jn, kind, tid, text), res in cache.items():
-            f.write(json.dumps({"judge": jn, "kind": kind, "task_id": tid, "text": text, "result": res}) + "\n")
+    save_cache()
     print(f"Labelled {len(out)} runs with judge '{judge.name}' "
           f"({len(cache) - n_cached} new judge calls). Wrote {a.results}/stages.jsonl")
     n_err = sum(1 for s in out for j in s["judgments"] if j["label"] == "judge_error")
